@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMART HUMIDITY MONITOR</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #17243a;
+    padding: 25px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 800;
+    color: #2463eb;
+}
+
+.status {
+    background: #dcfce7;
+    color: #15803d;
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+h1 {
+    font-size: 25px;
+    margin-bottom: 7px;
+}
+
+.subtitle {
+    color: #718096;
+    margin-bottom: 22px;
+    font-size: 14px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 3px 14px #243b5310;
+    border: 1px solid #e8edf4;
+}
+
+.card p {
+    color: #718096;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.card h2 {
+    margin-top: 12px;
+    font-size: 27px;
+}
+
+.blue { color: #316bff; }
+.green { color: #00a879; }
+.orange { color: #ed8700; }
+
+.chart-card {
+    background: white;
+    padding: 18px;
+    border-radius: 17px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 14px #243b5308;
+    border: 1px solid #e8edf4;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+}
+
+.chart-header h3 {
+    font-size: 15px;
+}
+
+.chart-value {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.chart-area {
+    height: 150px;
+    position: relative;
+}
+
+.control {
+    background: white;
+    padding: 22px;
+    border-radius: 17px;
+    margin-top: 22px;
+    box-shadow: 0 3px 14px #243b5308;
+}
+
+.control h3 {
+    margin-bottom: 20px;
+}
+
+.slider-group {
+    margin-bottom: 23px;
+}
+
+.slider-title {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+input[type=range] {
+    width: 100%;
+    accent-color: #316bff;
+    cursor: pointer;
+}
+
+footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 25px;
+    padding-bottom: 15px;
+}
+
+@media(max-width:650px) {
+    body { padding: 13px; }
+    .cards { grid-template-columns: 1fr; }
+    h1 { font-size: 21px; }
+    .chart-area { height: 160px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <div class="logo">💧 SMART HUMIDITY</div>
+    <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<h1>Namlik monitoring tizimi</h1>
+<p class="subtitle">
+    Uchta turdagi namlik datchiklarining interaktiv simulyatsiyasi
+</p>
+
+<!-- INDIKATORLAR -->
+
+<div class="cards">
+
+    <div class="card">
+        <p>KAPASITIV SENSOR</p>
+        <h2 class="green" id="capValue">-- pF</h2>
+    </div>
+
+    <div class="card">
+        <p>EMPEDANS SENSOR</p>
+        <h2 class="orange" id="impValue">-- MΩ</h2>
+    </div>
+
+    <div class="card">
+        <p>INFRAQIZIL ANALIZATOR</p>
+        <h2 class="blue" id="irValue">-- %</h2>
+    </div>
+
+</div>
+
+<!-- INFRAQIZIL GRAFIK -->
+
+<div class="chart-card">
+    <div class="chart-header">
+        <h3>Infraqizil suv bug'i analizatori</h3>
+        <span class="chart-value blue" id="irLabel">-- %</span>
+    </div>
+    <div class="chart-area">
+        <canvas id="irChart"></canvas>
+    </div>
+</div>
+
+<!-- KAPASITIV GRAFIK -->
+
+<div class="chart-card">
+    <div class="chart-header">
+        <h3>Kapasitiv namlik sensori</h3>
+        <span class="chart-value green" id="capLabel">-- pF</span>
+    </div>
+    <div class="chart-area">
+        <canvas id="capChart"></canvas>
+    </div>
+</div>
+
+<!-- EMPEDANS GRAFIK -->
+
+<div class="chart-card">
+    <div class="chart-header">
+        <h3>Empedans namlik sensori</h3>
+        <span class="chart-value orange" id="impLabel">-- MΩ</span>
+    </div>
+    <div class="chart-area">
+        <canvas id="impChart"></canvas>
+    </div>
+</div>
+
+<!-- BOSHQARUV -->
+
+<div class="control">
+
+    <h3>⚙️ Simulyatsiya boshqaruvi</h3>
+
+    <div class="slider-group">
+        <div class="slider-title">
+            <span>Namlik (%)</span>
+            <b id="rhText">66</b>
+        </div>
+        <input type="range" id="rh" min="0" max="100" value="66">
+    </div>
+
+    <div class="slider-group">
+        <div class="slider-title">
+            <span>Harorat (°C)</span>
+            <b id="tempText">25</b>
+        </div>
+        <input type="range" id="temp" min="0" max="50" value="25">
+    </div>
+
+</div>
+
+<footer>
+    SMART HUMIDITY MONITORING SYSTEM<br>
+    Python va JavaScript asosidagi o'quv simulyatsiyasi
+</footer>
+
+</div>
+
+<script>
+
+// SENSOR FORMULALARI
+
+function capacitive(rh, t) {
+    return 100 * (1 + 0.012 * rh) *
+           (1 + 0.0015 * (t - 25));
+}
+
+function impedance(rh, t) {
+    return 10 * Math.exp(-0.035 * rh) *
+           Math.exp(-0.012 * (t - 25));
+}
+
+function infrared(rh, t) {
+    return (1 - Math.exp(
+        -0.018 * rh * (1 + 0.002 * (t - 25))
+    )) * 100;
+}
+
+// VAQT MASSIVI
+
+let time = Array.from(
+    {length: 21},
+    (_, i) => i + 22
+);
+
+// GRAFIK YARATISH
+
+function createChart(id, color, label) {
+
+    return new Chart(
+        document.getElementById(id),
+        {
+            type: 'line',
+
+            data: {
+                labels: time,
+                datasets: [{
+                    label: label,
+                    data: [],
+                    borderColor: color,
+                    borderWidth: 2.5,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    tension: 0.4
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {display: false}
+                },
+
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Vaqt (s)"
+                        },
+                        grid: {display: false}
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: "#e8edf4"
+                        }
+                    }
+                }
+            }
+        }
+    );
+}
+
+const irChart = createChart(
+    "irChart", "#316bff", "Infraqizil"
+);
+
+const capChart = createChart(
+    "capChart", "#00a879", "Kapasitiv"
+);
+
+const impChart = createChart(
+    "impChart", "#ed8700", "Empedans"
+);
+
+// SIMULYATSIYA YANGILASH
+
+function update() {
+
+    let rh = Number(document.getElementById("rh").value);
+    let temp = Number(document.getElementById("temp").value);
+
+    document.getElementById("rhText").innerText = rh;
+    document.getElementById("tempText").innerText = temp;
+
+    let cap = capacitive(rh, temp);
+    let imp = impedance(rh, temp);
+    let ir = infrared(rh, temp);
+
+    document.getElementById("capValue").innerText =
+        cap.toFixed(2) + " pF";
+
+    document.getElementById("impValue").innerText =
+        imp.toFixed(3) + " MΩ";
+
+    document.getElementById("irValue").innerText =
+        ir.toFixed(2) + " %";
+
+    document.getElementById("capLabel").innerText =
+        cap.toFixed(1) + " pF";
+
+    document.getElementById("impLabel").innerText =
+        imp.toFixed(3) + " MΩ";
+
+    document.getElementById("irLabel").innerText =
+        ir.toFixed(1) + " %";
+
+    // GRAFIKLAR UCHUN MA'LUMOTLAR
+
+    let capData = [];
+    let impData = [];
+    let irData = [];
+
+    for (let i = 0; i < time.length; i++) {
+
+        let wave = Math.sin(i * 0.65);
+        let wave2 = Math.sin(i * 1.1);
+
+        capData.push(
+            capacitive(rh, temp) + 7 * wave + 2 * wave2
+        );
+
+        impData.push(
+            impedance(rh, temp) +
+            0.25 * wave + 0.08 * wave2
+        );
+
+        irData.push(
+            infrared(rh, temp) + 3 * wave + wave2
+        );
+    }
+
+    capChart.data.datasets[0].data = capData;
+    impChart.data.datasets[0].data = impData;
+    irChart.data.datasets[0].data = irData;
+
+    capChart.update();
+    impChart.update();
+    irChart.update();
+}
+
+// SLAYDERLAR
+
+document.getElementById("rh").addEventListener(
+    "input", update
+);
+
+document.getElementById("temp").addEventListener(
+    "input", update
+);
+
+// BOSHLANG'ICH HOLAT
+
+update();
+
+</script>
+
+</body>
+</html>
